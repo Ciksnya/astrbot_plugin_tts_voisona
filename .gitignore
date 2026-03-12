@@ -1,0 +1,15 @@
+# Python 字节码缓存
+__pycache__/
+*.py[cod]
+
+# 本地备份与临时文件
+backup/
+
+# AI 推演与发音缓存 (保护个人偏好)
+persona_cache.json
+pronunciation.json
+*.txt
+
+# 本地杂项
+更新记录.txt
+.DS_Store

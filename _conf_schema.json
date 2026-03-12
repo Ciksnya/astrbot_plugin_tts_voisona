@@ -1,0 +1,148 @@
+{
+  "enable_voisona_tts": {
+    "description": "是否默认开启自动语音",
+    "type": "bool",
+    "hint": "为 true 时插件启动即开启语音合成",
+    "default": true
+  },
+  "block_text": {
+    "description": "🔇 纯净语音模式 (拦截文本)",
+    "type": "bool",
+    "hint": "开启后，Bot 将只发送生成的语音，强制拦截并隐藏文字回复。",
+    "default": false
+  },
+  "text_reply_mode": {
+    "description": "💬 附加文本模式",
+    "type": "string",
+    "options": [
+      "LLM 原始回复",
+      "TTS 译文"
+    ],
+    "hint": "当【纯净语音模式】未开启时生效。决定发送语音时附带的文字内容（合流架构下，会自动剔除语音指令 JSON）。",
+    "default": "LLM 原始回复"
+  },
+  "api_url": {
+    "description": "Voisona API 完整地址",
+    "type": "string",
+    "hint": "本机测试填 http://127.0.0.1:32766/api/talk/v1/speech-syntheses ；若 AstrBot 部署在远端服务器，请填写 Cloudflare Tunnel 的 HTTPS 穿透地址。",
+    "default": "http://127.0.0.1:32766/api/talk/v1/speech-syntheses"
+  },
+  "username": {
+    "description": "Voisona 账号邮箱",
+    "type": "string",
+    "hint": "用于 API 认证的邮箱",
+    "default": ""
+  },
+  "password": {
+    "description": "Voisona 密码",
+    "type": "string",
+    "hint": "用于 API 认证的密码",
+    "default": ""
+  },
+  "temp_dir": {
+    "description": "临时语音存储目录",
+    "type": "string",
+    "hint": "服务器保存临时音频的相对路径，发送完毕 30 秒后自动销毁。",
+    "default": "data/temp_voices"
+  },
+  "voice_name": {
+    "description": "声库与版本",
+    "type": "string",
+    "options": [
+      "tanaka-san_ja_JP (2.0.1)",
+      "tanaka-san_ja_JP (2.0.0)"
+    ],
+    "hint": "请从下拉列表中选择要使用的声库。如在软件内更新了声库，请重启插件以重新抓取。",
+    "default": "tanaka-san_ja_JP (2.0.1)"
+  },
+  "auto_calculate_voice": {
+    "description": "🧠 启用 AI 自动推导声线与底色",
+    "type": "bool",
+    "hint": "开启后，首次对话将根据【人设简述】自动推导物理声线和基础性格并缓存。关闭后，使用下方手动填写的参数。",
+    "default": true
+  },
+  "persona_desc": {
+    "description": "配音导演提示词 (人设简述)",
+    "type": "string",
+    "hint": "描述角色性格。例如：平时高冷，但被夸奖时会变得非常傲娇和害羞。AI 会根据此设定计算基础物理参数。",
+    "default": "平时高冷，但被夸奖时会变得非常傲娇和害羞"
+  },
+"voice_base_speed": {
+    "description": "🎙️ 物理声线: 基础语速 (base_speed)",
+    "type": "string",
+    "hint": "角色的天生习惯语速。1.00为标准，小于1偏慢，大于1偏快。AI 的情绪动态语速将以此为基准进行融合。",
+    "default": "1.00"
+  },
+  "voice_alp": {
+    "description": "🎙️ 物理声线: 声质/年龄感 (alp)",
+    "type": "string",
+    "hint": "正数变成熟，负数变幼态。支持小数，如 0.00",
+    "default": "0.00"
+  },
+  "voice_pitch": {
+    "description": "🎙️ 物理声线: 基础音高 (pitch)",
+    "type": "string",
+    "hint": "正数变高，负数变低。支持小数，如 0.00",
+    "default": "0.00"
+  },
+  "voice_huskiness": {
+    "description": "🎙️ 物理声线: 气声/沙哑度 (huskiness)",
+    "type": "string",
+    "hint": "正数增加气声。支持小数，如 0.00",
+    "default": "0.00"
+  },
+  "voice_intonation": {
+    "description": "🎙️ 物理声线: 抑扬顿挫 (intonation)",
+    "type": "string",
+    "hint": "默认为 1.00，大于 1 起伏更剧烈，小于 1 更平缓。",
+    "default": "1.00"
+  },
+  "weight_neutral": {
+    "description": "🎭 性格底色: 平静",
+    "type": "string",
+    "hint": "角色的天生性格锚点 (0.00~1.00)。与台词的动态情绪按比例融合。",
+    "default": "1.00"
+  },
+  "weight_happy": {
+    "description": "🎭 性格底色: 开心",
+    "type": "string",
+    "hint": "角色的天生性格锚点 (0.00~1.00)。",
+    "default": "0.00"
+  },
+  "weight_shy": {
+    "description": "🎭 性格底色: 害羞",
+    "type": "string",
+    "hint": "角色的天生性格锚点 (0.00~1.00)。",
+    "default": "0.00"
+  },
+  "weight_angry": {
+    "description": "🎭 性格底色: 生气",
+    "type": "string",
+    "hint": "角色的天生性格锚点 (0.00~1.00)。",
+    "default": "0.00"
+  },
+  "weight_sad": {
+    "description": "🎭 性格底色: 悲伤",
+    "type": "string",
+    "hint": "角色的天生性格锚点 (0.00~1.00)。",
+    "default": "0.00"
+  },
+  "trans_api_url": {
+    "description": "初始化推演 LLM API 地址",
+    "type": "string",
+    "hint": "【注意】合流架构下，此接口仅用于首次加载时推演物理声线。日常聊天翻译由主模型负责。",
+    "default": "https://gcli2api-gjo1.onrender.com"
+  },
+  "trans_api_key": {
+    "description": "初始化推演 LLM API Key",
+    "type": "string",
+    "hint": "对应大模型的 API Key",
+    "default": ""
+  },
+  "trans_model": {
+    "description": "初始化推演模型名称",
+    "type": "string",
+    "hint": "建议使用高智商且能稳定输出 JSON 的模型，例如 gemini-3-flash-preview 或 gpt-4o-mini",
+    "default": "gemini-3-flash-preview"
+  }
+}

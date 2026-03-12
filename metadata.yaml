@@ -1,0 +1,7 @@
+{
+  "name": "voisona_tts_auto",
+  "version": "1.0.0",
+  "author": "Ciks",
+  "description": "Voisona TTS",
+  "entrypoint": "main.py"
+}
