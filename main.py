@@ -13,7 +13,7 @@ import astrbot.api.message_components as Comp
 from astrbot.api.provider import LLMResponse
 
 
-@register("voisona_tts_auto", "Ciks", "Voisona TTS 配音调度插件", "1.0.1")
+@register("voisona_tts_auto", "Ciks", "Voisona TTS 配音调度插件", "1.1.0")
 class VoisonaTTSAuto(Star):
     def __init__(self, context: Context, config: AstrBotConfig = None):
         super().__init__(context)
@@ -28,7 +28,7 @@ class VoisonaTTSAuto(Star):
         self.enable = status["enable"]
         self.use_pseudo_chinese = status["use_pseudo_chinese"]
         self.text_reply_mode = status["text_reply_mode"]
-        self.block_text = self.config.get("block_text", False)
+        self.block_text = status.get("block_text", self.config.get("block_text", False))
 
         self.api_url = self.config.get("api_url", "http://localhost:32766/api/talk/v1/speech-syntheses")
         self.username = self.config.get("username", "")
@@ -91,7 +91,8 @@ class VoisonaTTSAuto(Star):
         default_status = {
             "enable": True,
             "use_pseudo_chinese": False,
-            "text_reply_mode": "LLM 原始回复"
+            "text_reply_mode": "LLM 原始回复",
+            "block_text": False
         }
         if os.path.exists(self.status_file):
             try:
@@ -106,7 +107,8 @@ class VoisonaTTSAuto(Star):
         status_data = {
             "enable": self.enable,
             "use_pseudo_chinese": self.use_pseudo_chinese,
-            "text_reply_mode": self.text_reply_mode
+            "text_reply_mode": self.text_reply_mode,
+            "block_text": self.block_text
         }
         try:
             with open(self.status_file, 'w', encoding='utf-8') as f:
@@ -282,6 +284,15 @@ class VoisonaTTSAuto(Star):
         status_str = "开启 (模拟中文读音)" if self.use_pseudo_chinese else "关闭 (标准意译)"
         yield event.plain_result(f"🎙️ 发音模式已切换并保存：{status_str}")
 
+    @filter.command("vs_block")
+    async def toggle_block(self, event: AstrMessageEvent):
+        """切换是否拦截原始文本回复"""
+        self.block_text = not self.block_text
+        await asyncio.to_thread(self._save_run_status_sync)
+        # 同步更新运行状态（如果有需要的话，也可以加入 run_status.json）
+        status_str = "🚫 已开启文本拦截 (仅发送语音)" if self.block_text else "📖 已关闭文本拦截 (显示文本+语音)"
+        yield event.plain_result(f"📢 文本显示模式已切换：\n{status_str}")
+
     @filter.command("vs_msg_mode")
     async def toggle_msg_mode(self, event: AstrMessageEvent):
         if self.text_reply_mode == "LLM 原始回复":
@@ -406,6 +417,7 @@ class VoisonaTTSAuto(Star):
             "🔹 【核心状态控制】\n"
             "• /vs_on / /vs_off : 总开关\n"
             "• /vs_pseudo : 切换 伪中文/标准意译 模式\n"
+            "• /vs_block : 切换 拦截/放行 原始文本回复 显示\n"
             "• /vs_msg_mode : 切换 原始中文/TTS译文 显示\n"
             "• /vs_status : 查看当前全量运行参数\n\n"
             "🔸 【发音调教与维护】\n"
@@ -431,22 +443,20 @@ class VoisonaTTSAuto(Star):
         if not voice_rule.strip() or "首行" in voice_rule:
             voice_rule = "\n\n请务必在回复的**最末尾**（而不是开头）附上 JSON 语音协议块：{\"ja\": \"...\", \"emo\": [...], \"speed\": 1.0}"
 
-        use_pseudo = self.config.get("use_pseudo_chinese", False)
+        use_pseudo = self.use_pseudo_chinese
 
         if use_pseudo:
             mode_suffix = (
                 "\n\n【特殊要求：多语言混合发音模式(最高优先级)】\n"
-                "当前处于“伪中文+标准外来语”模式，请在生成 JSON 的 ja 字段时严格执行以下规则：\n"
-                "1. 【严禁缩句/逐字对应】：ja 字段中的语音文本必须与你回复的中文正文**一字不落、完全对应**！绝对不允许擅自缩写、概括、省略或删减任何一句话！正文有多长，ja 字段就必须有多长！\n"
-                "2. 【中文部分】：直接按“中文拼音发音”转写为日文片假名（纯音译，如'懒喵'->'ランミャオ'）。\n"
-                "3. 【英文部分】：按“标准日文外来语”转写为片假名（如'Apple'->'アップル'）。\n"
-                "4. 结构：将上述两部分自然拼接，标点使用日文全角。"
+                "当前处于“伪中文+标准外来语”模式，请在生成 JSON 的 ja 字段时严格执行以下混合转写规则：\n"
+                "1. 【针对中文部分】：必须直接按其“中文拼音发音”转写为日文片假名（纯音译，模拟中文发音），绝对严禁意译成日文单词！例如：'你好' -> 'ニーハオ'，'懒喵' -> 'ランミャオ'。\n"
+                "2. 【针对英文部分】：必须按“标准的日文外来语（和製英語）”读音转写为片假名，切勿使用中文口音模拟。例如：'Apple' -> 'アップル'，'Hello' -> 'ハロー'，'OK' -> 'オーケー'。\n"
+                "3. 将上述两部分自然拼接输出，标点符号使用日文全角标点。"
             )
         else:
             mode_suffix = (
                 "\n\n【特殊要求：标准纯日文模式(最高优先级)】\n"
-                "当前处于“标准意译”模式。请将中文意译为地道日语，英文按外来语处理。\n"
-                "【严禁缩句】：ja 字段中的日文必须与你的中文回复正文在信息量、长短和句数上**完全一致**，严禁做任何总结或省略！"
+                "当前处于“标准意译”模式。请将所有中文意译为地道、自然的日语表达，英文按标准日文外来语处理。最终在 ja 字段中输出符合日语语法的句子（可包含汉字和平片假名）。"
             )
             
         if not voice_rule.strip():
@@ -478,11 +488,18 @@ class VoisonaTTSAuto(Star):
             
         display_text = re.sub(r'\*\*|__', '', display_text)
         display_text = re.sub(r'```json\s*|```', '', display_text)
-        resp.completion_text = display_text
-        
+
+        if not self.enable:
+            resp.completion_text = display_text
+            return
+                
         if voice_protocol:
             ja_text = voice_protocol.get("ja", "")
-            
+
+            if self.use_pseudo_chinese:
+            # 1. 使用正则暴力抹除所有空白字符（包括空格、全角空格、换行符、制表符）
+                ja_text = re.sub(r'\s+', '', ja_text)
+
             for word, pron in self.pronunciation_dict.items():
                 ja_text = ja_text.replace(word, pron)
                 logger.debug(f"[VoisonaTTS] 触发词条替换: {word} -> {pron}")
@@ -492,10 +509,14 @@ class VoisonaTTSAuto(Star):
             else:
                 resp.completion_text = display_text
 
-        if not self.enable or not voice_protocol:
+        if not voice_protocol:
             return
         
-        dynamic_weights = [float(w) for w in voice_protocol.get("emo", [1.0, 0, 0, 0, 0])]
+        # 1. 源头截断：确保 AI 的原始输入在合法范围内
+        raw_emo = voice_protocol.get("emo", [1.0, 0, 0, 0, 0])
+        # 使用 min(1.0, max(0.0, float(w))) 物理压平
+        dynamic_weights = [max(0.0, min(1.0, float(w))) for w in (list(raw_emo) + [0.0] * 5)[:5]]
+        
         dynamic_speed = float(voice_protocol.get("speed", 1.0))
 
         try:
@@ -503,9 +524,17 @@ class VoisonaTTSAuto(Star):
             base_weights = base_params.get("base_weights", [1.0, 0, 0, 0, 0])
             base_speed = base_params.get("base_speed", 1.0)
 
-            final_weights = [round(b * 0.4 + d * 0.6, 3) for b, d in zip(base_weights, dynamic_weights)]
+            final_weights = [round(b * 0.6 + d * 0.4, 3) for b, d in zip(base_weights, dynamic_weights)]
             final_speed = round(base_speed * 0.4 + dynamic_speed * 0.6, 2)
-            logger.info(f"[VoisonaTTS] 🧠 AI动态调音数据 -> 情绪(emo): {dynamic_weights} | 语速(speed): {final_speed}")
+
+            # 1. 定义情绪标签，确保顺序与 base_weights 一致：[平, 喜, 羞, 怒, 哀]
+            emo_labels = ["平", "喜", "羞", "怒", "哀"]
+            # 2. 格式化情绪字符串，展示最终生效的融合权重
+            emo_detail = " ".join([f"{label}:{weight:.2f}" for label, weight in zip(emo_labels, final_weights)])
+
+            logger.info(f"[VoisonaTTS] 🧠 实时调音参数 -> 情绪: [{emo_detail}] | 最终语速: {final_speed}")
+            logger.debug(f"[VoisonaTTS] 🚀 正在发送至 Voisona 的文本内容: {ja_text}")
+            logger.info(f"[VoisonaTTS] 📥 AI 原始 emo 序列: {dynamic_weights} | 语速: {dynamic_speed}")
 
             file_path = await self.speak_async(ja_text, final_speed, final_weights, base_params)
             
